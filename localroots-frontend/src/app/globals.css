@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-ink-50 text-ink-900 antialiased; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif; }
+  h1, h2, h3 { @apply font-semibold tracking-tight; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand-600; outline-style: solid; }
+}
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700; }
+  .btn-accent { @apply btn bg-saffron-500 text-white hover:bg-saffron-600; }
+  .btn-outline { @apply btn border border-ink-300 bg-white text-ink-900 hover:bg-ink-50; }
+  .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+  .btn-ghost { @apply btn text-ink-700 hover:bg-ink-100; }
+  .input { @apply block w-full rounded-lg border border-ink-300 bg-white px-3 py-2.5 text-sm text-ink-900 placeholder:text-ink-500 focus:border-brand-600 disabled:bg-ink-100; }
+  .label { @apply mb-1 block text-sm font-medium text-ink-700; }
+  .card { @apply rounded-xl bg-white shadow-card ring-1 ring-ink-100; }
+  .container-page { @apply mx-auto w-full max-w-6xl px-4 sm:px-6; }
+}
+
+/* Leaflet map pins (we draw them with CSS so no image files are needed) */
+.lr-pin { width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #2a6e3d; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.lr-pin.verified { background: #ef8f0b; }
+.lr-pin::after { content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #fff; top: 7px; left: 7px; }
