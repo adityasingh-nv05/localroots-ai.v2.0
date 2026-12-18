@@ -3,26 +3,160 @@
 @tailwind utilities;
 
 @layer base {
-  html { -webkit-text-size-adjust: 100%; }
-  body { @apply bg-ink-50 text-ink-900 antialiased; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif; }
-  h1, h2, h3 { @apply font-semibold tracking-tight; }
-  :focus-visible { @apply outline-2 outline-offset-2 outline-brand-600; outline-style: solid; }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-cream-100 text-ink-900 font-sans antialiased;
+    overflow-x: clip;
+  }
+  h1, h2, h3 {
+    @apply font-display tracking-tight text-indigo-900;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-turmeric-500;
+    outline-style: solid;
+  }
 }
 
 @layer components {
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700; }
-  .btn-accent { @apply btn bg-saffron-500 text-white hover:bg-saffron-600; }
-  .btn-outline { @apply btn border border-ink-300 bg-white text-ink-900 hover:bg-ink-50; }
-  .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
-  .btn-ghost { @apply btn text-ink-700 hover:bg-ink-100; }
-  .input { @apply block w-full rounded-lg border border-ink-300 bg-white px-3 py-2.5 text-sm text-ink-900 placeholder:text-ink-500 focus:border-brand-600 disabled:bg-ink-100; }
-  .label { @apply mb-1 block text-sm font-medium text-ink-700; }
-  .card { @apply rounded-xl bg-white shadow-card ring-1 ring-ink-100; }
-  .container-page { @apply mx-auto w-full max-w-6xl px-4 sm:px-6; }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  /* Turmeric is the ONE primary action button colour */
+  .btn-turmeric {
+    @apply btn bg-turmeric-400 text-indigo-950 hover:bg-turmeric-300 shadow-sm;
+  }
+  .btn-primary {
+    @apply btn bg-turmeric-400 text-indigo-950 hover:bg-turmeric-300 shadow-sm;
+  }
+  .btn-accent {
+    @apply btn bg-turmeric-400 text-indigo-950 hover:bg-turmeric-300 shadow-sm;
+  }
+  .btn-indigo {
+    @apply btn bg-indigo-900 text-white hover:bg-indigo-800 shadow-sm;
+  }
+  .btn-outline {
+    @apply btn border border-indigo-900/20 bg-white text-indigo-900 hover:bg-cream-200/70;
+  }
+  .btn-outline-dark {
+    @apply btn border border-white/30 bg-transparent text-white hover:bg-white/10;
+  }
+  .btn-danger {
+    @apply btn bg-madder-500 text-white hover:bg-madder-600 shadow-sm;
+  }
+  .btn-ghost {
+    @apply btn text-indigo-900 hover:bg-indigo-900/5;
+  }
+  .input {
+    @apply block w-full rounded-lg border border-cream-400 bg-white px-3.5 py-2.5 text-sm text-ink-900 placeholder:text-ink-500 focus:border-indigo-700 disabled:bg-cream-200;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium text-indigo-900;
+  }
+  .card {
+    @apply rounded-xl bg-white shadow-card ring-1 ring-cream-300/80;
+  }
+  .container-page {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+  }
+  .container-wide {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6;
+  }
 }
 
-/* Leaflet map pins (we draw them with CSS so no image files are needed) */
-.lr-pin { width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #2a6e3d; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
-.lr-pin.verified { background: #ef8f0b; }
-.lr-pin::after { content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #fff; top: 7px; left: 7px; }
+/* Signature dashed indigo divider from the Business page mockup */
+.lr-stitch-divider {
+  height: 6px;
+  background-image: repeating-linear-gradient(
+    to right,
+    #181c52 0 6px,
+    transparent 6px 14px
+  );
+  opacity: 0.9;
+}
+
+/* Dotted price leader for "On the menu ಮೆನು" */
+.lr-menu-leader {
+  background-image: radial-gradient(circle, rgba(24, 28, 82, 0.35) 1px, transparent 1.2px);
+  background-position: bottom 6px left 0;
+  background-size: 7px 2px;
+  background-repeat: repeat-x;
+}
+
+/* Arch frame for hero, state cards, and business page photo */
+.lr-arch {
+  border-radius: 999px 999px 14px 14px;
+}
+
+/* 3D perspective scroll cards */
+.lr-stage-3d {
+  perspective: 1400px;
+}
+.lr-card-3d {
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+
+/* Scroll reveal animation (respects reduced motion) */
+.lr-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lr-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Map state transitions and pulsing user pin */
+.lr-state-path {
+  transition: fill 0.25s ease, transform 0.25s ease, filter 0.25s ease, opacity 0.35s ease;
+  cursor: pointer;
+}
+.lr-state-path:hover {
+  filter: drop-shadow(0 6px 12px rgba(240, 171, 29, 0.28));
+}
+@keyframes lrPulseRing {
+  0% { transform: scale(0.7); opacity: 0.9; }
+  100% { transform: scale(2.15); opacity: 0; }
+}
+.lr-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lrPulseRing 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Leaflet map pins (CSS drawn, category colour aware) */
+.lr-pin {
+  width: 26px;
+  height: 26px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--pin-color, #181c52);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(11, 14, 46, 0.4);
+}
+.lr-pin.verified {
+  background: #0e8e88;
+}
+.lr-pin::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  top: 7px;
+  left: 7px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .lr-reveal { opacity: 1; transform: none; transition: none; }
+  .lr-card-3d { transform: none !important; transition: none; }
+  .lr-pulse-ring { animation: none; }
+  .lr-state-path { transition: none; }
+}

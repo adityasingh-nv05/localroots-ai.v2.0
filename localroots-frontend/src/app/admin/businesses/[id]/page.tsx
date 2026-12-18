@@ -2,14 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ExternalLink } from 'lucide-react';
-import { serverApi, serverApiOrNull } from '@/lib/server-api';
+import { serverApiOrNull } from '@/lib/server-api';
 import { requireUser } from '@/lib/guards';
 import type { AdminBusinessDetail } from '@/lib/types';
-import { dateTime, inr } from '@/lib/format';
+import { dateTime } from '@/lib/format';
 import { safeUrl } from '@/lib/safe';
 import { STANDARD_LABELS } from '@/lib/standards';
-import { Gallery } from '@/components/Gallery';
-import { MapView } from '@/components/MapView';
+import { StreetMapInset } from '@/components/StreetMapInset';
 import { Stars } from '@/components/Stars';
 import { PublishBadge, StatusBadge } from '@/components/ui';
 import { DecisionPanel, PublishControls, ReviewModeration } from '@/components/AdminActions';
@@ -24,58 +23,162 @@ export default async function AdminBusinessPage({ params }: { params: Promise<{ 
   const b = d.business;
   const pending = d.verificationRequests.find((r) => r.status === 'pending');
   const web = safeUrl(b.website_url);
-  void serverApi;
+  const imgs = d.media.filter((m) => m.kind === 'image');
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-3"><h2 className="text-2xl">{b.name}</h2><PublishBadge active={b.is_active} /><StatusBadge status={b.verification_status} />
-        {b.is_active && <Link className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline" href={`/business/${b.slug}`}>Public page <ExternalLink className="h-3.5 w-3.5" aria-hidden /></Link>}</div>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="font-display text-4xl font-bold text-indigo-950">{b.name}</h1>
+        <StatusBadge status={b.verification_status} />
+        <PublishBadge active={b.is_active} />
+        {b.is_active && (
+          <Link
+            className="inline-flex items-center gap-1 text-xs font-semibold text-teal-600 hover:underline"
+            href={`/business/${b.slug}`}
+          >
+            Public page <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+          </Link>
+        )}
+      </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+      <div className="grid items-start gap-8 lg:grid-cols-[1.25fr_0.9fr]">
+        {/* LEFT: Photo grid + Key/Value metadata rows + Map pin */}
         <div className="min-w-0 space-y-6">
-          <section className="card p-5"><h3 className="mb-2 text-base">Photos &amp; videos ({d.media.length})</h3><Gallery media={d.media} name={b.name} /></section>
-          <section className="card p-5"><h3 className="mb-3 text-base">Business details</h3>
-            <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-              {[['Category', b.category_name], ['Place', [b.locality_name, b.city_name, b.district_name, b.state_name].filter(Boolean).join(', ')], ['Address', b.address_line], ['PIN code', b.pincode], ['Phone', b.phone], ['Email', b.email]].map(([k, v]) => (
-                <div key={k as string}><dt className="text-ink-500">{k}</dt><dd className="break-words">{v || <span className="text-ink-300">—</span>}</dd></div>))}
-              <div><dt className="text-ink-500">Website</dt><dd className="break-all">{web ? <a className="text-brand-700 hover:underline" href={web} target="_blank" rel="noopener noreferrer nofollow">{web}</a> : <span className="text-ink-300">—</span>}</dd></div>
-              <div><dt className="text-ink-500">Rating</dt><dd><Stars value={b.rating_avg} count={b.rating_count} /></dd></div>
-            </dl>
-            <h4 className="mt-4 text-sm font-semibold">Description</h4><p className="mt-1 whitespace-pre-line text-sm text-ink-700">{b.description || '—'}</p>
-          </section>
-          {b.latitude != null && b.longitude != null && <section className="card p-5"><h3 className="mb-2 text-base">Map pin</h3><MapView markers={[{ lat: b.latitude, lng: b.longitude, title: b.name }]} height={260} zoom={16} />
-            <p className="mt-2 text-xs text-ink-500">Check that the pin matches the street address above.</p></section>}
-          {d.listings.length > 0 && <section className="card p-5"><h3 className="mb-2 text-base">Products &amp; services</h3><ul className="space-y-1 text-sm">{d.listings.map((l) => <li key={l.id}>{l.name} <span className="text-ink-500">({l.kind}{l.price_inr != null ? `, ${inr(l.price_inr)}` : ''}{l.is_available === false ? ', hidden' : ''})</span></li>)}</ul></section>}
-          <section className="card p-5"><h3 className="mb-3 text-base">Reviews ({d.reviews.length})</h3>
-            {d.reviews.length === 0 ? <p className="text-sm text-ink-500">No reviews.</p> : <ul className="space-y-3">{d.reviews.map((r) => (
-              <li key={r.id} className={`rounded-lg border border-ink-100 p-3 text-sm ${r.status === 'hidden' ? 'bg-ink-50 opacity-70' : ''}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2"><span className="flex items-center gap-2"><Stars value={r.rating} /><span className="text-ink-500">by {r.author_name} · {dateTime(r.created_at)}</span>{r.status === 'hidden' && <span className="rounded bg-ink-200 px-1.5 text-xs">hidden</span>}</span><ReviewModeration reviewId={r.id} status={r.status} /></div>
-                {r.title && <p className="mt-1 font-medium">{r.title}</p>}{r.body && <p className="mt-1 whitespace-pre-line text-ink-700">{r.body}</p>}</li>))}</ul>}
+          {/* Editorial photo grid matching mockup */}
+          <div className="grid gap-3 sm:grid-cols-[1.6fr_1fr]">
+            <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-gradient-to-br from-madder-400 to-madder-700 shadow-sm ring-1 ring-cream-300">
+              {imgs[0] ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={imgs[0].url} alt={imgs[0].caption || b.name} className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-full items-center justify-center font-poster text-5xl text-white/30">{b.name.charAt(0)}</div>
+              )}
+              <span className="absolute bottom-2.5 left-2.5 rounded bg-indigo-950/85 px-2.5 py-1 text-[11px] font-medium text-white">
+                {imgs[0]?.caption || 'Owner photo: primary'}
+              </span>
+            </div>
+            <div className="grid gap-3">
+              {[imgs[1], imgs[2]].map((m, idx) => (
+                <div
+                  key={idx}
+                  className={`relative aspect-[16/9] overflow-hidden rounded-xl shadow-sm ring-1 ring-cream-300 ${
+                    idx === 0 ? 'bg-gradient-to-br from-turmeric-300 to-turmeric-600' : 'bg-gradient-to-br from-indigo-300 to-indigo-600'
+                  }`}
+                >
+                  {m && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={m.url} alt={m.caption || b.name} className="h-full w-full object-cover" />
+                  )}
+                  <span className="absolute bottom-2 left-2 rounded bg-indigo-950/85 px-2 py-0.5 text-[10px] font-medium text-white">
+                    {m?.caption || `Owner photo ${idx + 2}`}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Crisp key-value metadata table */}
+          <dl className="divide-y divide-cream-300 border-t border-cream-300 text-sm">
+            {[
+              ['Registration', pending?.evidence.registrationNumber ? `${String(pending.evidence.registrationType ?? 'Reg').toUpperCase()} ${String(pending.evidence.registrationNumber)}` : '—'],
+              ['Address', [b.address_line, b.locality_name, b.city_name, b.pincode].filter(Boolean).join(', ') || '—'],
+              ['Phone', b.phone || '—'],
+              ['Website', web ? web : '—'],
+              ['Submitted by', pending ? `${pending.submitted_by_name}, ${dateTime(pending.created_at)}` : '—'],
+              ['Description', b.description || '—'],
+            ].map(([k, v]) => (
+              <div key={k} className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-baseline sm:gap-6">
+                <dt className="shrink-0 text-ink-500">{k}</dt>
+                <dd className="break-words text-left font-semibold text-indigo-950 sm:text-right">{v}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {/* Location map inset */}
+          <div>
+            <StreetMapInset categorySlug="food-restaurants" label={b.name} heightClass="h-44" />
+            <p className="mt-2 text-xs text-ink-500">Check that the pin sits on the address above.</p>
+          </div>
+
+          {/* Reviews moderation */}
+          <section className="rounded-xl border border-cream-300 bg-white p-5 shadow-card">
+            <h2 className="font-display text-lg font-bold text-indigo-950">Reviews ({d.reviews.length})</h2>
+            {d.reviews.length === 0 ? (
+              <p className="mt-2 text-sm text-ink-500">No reviews.</p>
+            ) : (
+              <ul className="mt-3 space-y-3">
+                {d.reviews.map((r) => (
+                  <li key={r.id} className={`rounded-lg border border-cream-200 p-3 text-sm ${r.status === 'hidden' ? 'bg-cream-100 opacity-70' : ''}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="flex items-center gap-2">
+                        <Stars value={r.rating} />
+                        <span className="text-ink-500">by {r.author_name} · {dateTime(r.created_at)}</span>
+                        {r.status === 'hidden' && <span className="rounded bg-cream-200 px-1.5 text-xs">hidden</span>}
+                      </span>
+                      <ReviewModeration reviewId={r.id} status={r.status} />
+                    </div>
+                    {r.title && <p className="mt-1 font-medium text-indigo-950">{r.title}</p>}
+                    {r.body && <p className="mt-1 whitespace-pre-line text-ink-700">{r.body}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </div>
 
-        <aside className="space-y-6">
-          {pending ? (
-            <section className="card border-2 border-saffron-200 p-5" aria-labelledby="dec"><h3 id="dec" className="text-base">Verification request</h3>
-              <p className="mt-1 text-xs text-ink-500">From {pending.submitted_by_name} · {dateTime(pending.created_at)}</p>
-              <div className="mt-3 space-y-1 rounded-lg bg-ink-50 p-3 text-sm">
-                {pending.evidence.registrationNumber && <p><span className="text-ink-500">{String(pending.evidence.registrationType ?? 'Registration').toUpperCase()}:</span> {String(pending.evidence.registrationNumber)}</p>}
-                {Array.isArray(pending.evidence.documentUrls) && pending.evidence.documentUrls.map((u: string) => { const s = safeUrl(u); return s ? <p key={u} className="break-all"><a className="text-brand-700 hover:underline" href={s} target="_blank" rel="noopener noreferrer nofollow">{s}</a></p> : null; })}
-                {pending.evidence.notes && <p className="whitespace-pre-line text-ink-700">{String(pending.evidence.notes)}</p>}</div>
-              <div className="mt-4"><DecisionPanel requestId={pending.id} standards={d.standards} /></div></section>
-          ) : <section className="card p-5"><h3 className="text-base">Verification</h3><p className="mt-1 text-sm text-ink-500">No request is waiting for review.</p></section>}
+        {/* RIGHT STICKY: "Five checks" card with turmeric top bar */}
+        <aside className="space-y-5 lg:sticky lg:top-24">
+          <section
+            className="rounded-2xl border border-cream-300 bg-white p-6 shadow-lift"
+            style={{ borderTopWidth: '4px', borderTopColor: '#f0ab1d' }}
+            aria-labelledby="five-checks"
+          >
+            <h2 id="five-checks" className="font-display text-3xl font-bold text-indigo-950">
+              Five checks
+            </h2>
+            {pending ? (
+              <div className="mt-2">
+                <DecisionPanel requestId={pending.id} standards={d.standards} />
+              </div>
+            ) : (
+              <p className="mt-2 text-sm text-ink-500">
+                No pending verification request is waiting for review right now.
+              </p>
+            )}
+          </section>
 
-          <section className="card p-5"><h3 className="mb-3 text-base">Publishing</h3><PublishControls businessId={b.id} isActive={b.is_active} verified={b.verification_status === 'verified'} /></section>
-
-          <section className="card p-5"><h3 className="mb-2 text-base">Team</h3><ul className="space-y-1 text-sm">{d.members.map((m) => <li key={m.id}>{m.full_name} <span className="text-ink-500">({m.role}) · {m.email}</span></li>)}</ul>
-            {d.subscription && <p className="mt-3 text-xs text-ink-500">Plan: <span className="capitalize">{d.subscription.plan.replace('_', ' ')}</span> · <span className="capitalize">{d.subscription.status}</span></p>}</section>
+          <section className="rounded-xl border border-cream-300 bg-white p-5 shadow-card">
+            <h3 className="mb-3 font-display text-lg font-bold text-indigo-950">Publishing</h3>
+            <PublishControls
+              businessId={b.id}
+              isActive={b.is_active}
+              verified={b.verification_status === 'verified'}
+            />
+          </section>
 
           {d.verificationRequests.filter((r) => r.status !== 'pending').length > 0 && (
-            <section className="card p-5"><h3 className="mb-2 text-base">Past decisions</h3><ul className="space-y-3 text-sm">
-              {d.verificationRequests.filter((r) => r.status !== 'pending').map((r) => (
-                <li key={r.id}><p><span className="font-medium capitalize">{r.status}</span> <span className="text-ink-500">· {dateTime(r.reviewed_at)}</span></p>
-                  {r.decision_note && <p className="text-ink-700">{r.decision_note}</p>}
-                  {r.status === 'approved' && <p className="text-xs text-ink-500">Confirmed: {Object.keys(r.checklist).filter((k) => r.checklist[k]).map((k) => STANDARD_LABELS[k] ?? k).join('; ')}</p>}</li>))}</ul></section>)}
+            <section className="rounded-xl border border-cream-300 bg-white p-5 shadow-card">
+              <h3 className="mb-2 font-display text-lg font-bold text-indigo-950">Past decisions</h3>
+              <ul className="space-y-3 text-sm">
+                {d.verificationRequests
+                  .filter((r) => r.status !== 'pending')
+                  .map((r) => (
+                    <li key={r.id}>
+                      <p>
+                        <span className="font-semibold capitalize text-indigo-950">{r.status}</span>{' '}
+                        <span className="text-ink-500">· {dateTime(r.reviewed_at)}</span>
+                      </p>
+                      {r.decision_note && <p className="text-ink-700">{r.decision_note}</p>}
+                      {r.status === 'approved' && (
+                        <p className="text-xs text-ink-500">
+                          Confirmed: {Object.keys(r.checklist).filter((k) => r.checklist[k]).map((k) => STANDARD_LABELS[k] ?? k).join('; ')}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          )}
         </aside>
       </div>
     </div>

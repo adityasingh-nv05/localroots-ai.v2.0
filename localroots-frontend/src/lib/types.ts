@@ -14,6 +14,21 @@ export interface BusinessCard {
   latitude: number | null; longitude: number | null;
   verification_status: VerificationStatus; is_verified: boolean;
   rating_avg: number; rating_count: number; cover_image: string | null; distance_km: number | null;
+  // Optional regional / editorial enrichments
+  local_name?: string; local_category?: string; local_locality?: string;
+  open_label?: string; open_label_kn?: string; is_open_now?: boolean;
+  photo_brief?: string; placeholder_gradient?: string;
+}
+
+export interface MapStateSummary {
+  id: string; name: string; code: string; type: 'state' | 'union_territory';
+  business_count: number; verified_count: number;
+  categories: { slug: string; name: string; count: number }[];
+}
+export interface MapPlaceRow {
+  id: string; slug: string; name: string; category_slug: string; category_name: string;
+  state_code: string; state_name: string; city: string; locality: string | null;
+  latitude: number; longitude: number; is_verified: boolean; rating_avg: number; rating_count: number;
 }
 export interface SearchResponse { page: number; pageSize: number; total: number; totalPages: number; results: BusinessCard[] }
 

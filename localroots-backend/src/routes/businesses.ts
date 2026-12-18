@@ -9,6 +9,8 @@ const uuid = z.string().regex(UUID_RE, 'must be a UUID');
 const searchSchema = z.object({
   q: z.string().trim().max(100).optional(),
   category: z.string().regex(/^[a-z0-9-]+$/).optional(),     // category slug
+  categories: z.string().regex(/^[a-z0-9-]+(,[a-z0-9-]+)*$/).optional(), // comma-separated category slugs
+  stateCode: z.string().regex(/^[A-Za-z]{2}$/).optional(),
   stateId: uuid.optional(), districtId: uuid.optional(), cityId: uuid.optional(), localityId: uuid.optional(),
   pincode: z.string().regex(/^[1-9][0-9]{5}$/).optional(),
   verifiedOnly: z.enum(['true', 'false']).optional(),
@@ -47,6 +49,11 @@ export async function businessRoutes(app: FastifyInstance) {
     const add = (v: any) => { p.push(v); return `$${p.length}`; };
 
     if (f.category) where.push(`c.slug = ${add(f.category)}`);
+    if (f.categories) {
+      const slugs = f.categories.split(',').filter(Boolean);
+      if (slugs.length > 0) where.push(`c.slug = ANY(${add(slugs)}::text[])`);
+    }
+    if (f.stateCode) where.push(`upper(s.code) = ${add(f.stateCode.toUpperCase())}`);
     if (f.stateId) where.push(`b.state_id = ${add(f.stateId)}`);
     if (f.districtId) where.push(`b.district_id = ${add(f.districtId)}`);
     if (f.cityId) where.push(`b.city_id = ${add(f.cityId)}`);
